@@ -1,7 +1,7 @@
 // Allt synligt utom åkaren: terräng med inbakat ljus, skog, lift, by, himmel, stad.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { height, grad, center, lampLight, smooth, lerp, clamp, JUMPS, RAILS, LAMPS, VILLAGE, PULKA, HALF, LIFT_X, FINISH, BIG } from './terrain.js';
+import { height, grad, center, lampLight, smooth, lerp, clamp, JUMPS, RAILS, LAMPS, VILLAGE, PULKA, HALF, LIFT_X, FINISH, END, BOOSTS } from './terrain.js';
 
 export const FOG = new THREE.Color(0x24324a);
 export const MOON = new THREE.Vector3(-0.5, 0.68, -0.52).normalize();
@@ -9,7 +9,7 @@ export const WARM = new THREE.Color(1.0, 0.66, 0.34);
 let seed = 11;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), SC = new THREE.Vector3(), C = new THREE.Color();
-export const time = { value: 0 };
+export const time = { value: 0 }, flowU = { value: 0 };
 
 /** Slår ihop en glTF-nod till en geometri med vertexfärger, plus en lysande del. */
 export function bake(root) {
@@ -61,7 +61,7 @@ function snowTexture() {
 }
 
 export function buildWorld(scene, lib, sim) {
-  const chunks = [];
+  const chunks = [], world = {};
   const solidMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.6, 1.5, 1.4) });
   const statics = [], staticGlow = [], glows = [];
@@ -69,20 +69,20 @@ export function buildWorld(scene, lib, sim) {
   // ---------- Skog ----------
   const trees = [];
   const addTree = (x, s, h) => trees.push({ x, s, h, k: h < 0.72 ? 2 : rnd() < 0.5 ? 0 : 1, r: rnd() * 6.28 });
-  for (let s = -52; s < 900; s += 4.3) for (const side of [-1, 1]) for (let o = 0; o < 11; o++) {
+  for (let s = -52; s < END + 45; s += 4.4) for (const side of [-1, 1]) for (let o = 0; o < 11; o++) {
     const off = HALF + 5.5 + o * 4.2 + (o > 5 ? (o - 5) * 3 : 0) + rnd() * 3.4, ss = s + rnd() * 4;
     const x = center(ss) + side * off, a = Math.abs(x);
-    if (Math.abs(x - LIFT_X) < 4.6 && ss < 800) continue;
-    if (x > 26 && x < 74 && ss > 684 && ss < 830) continue;      // pulkbacken
-    if (ss > 742 && a < 46) continue;                            // byn
+    if (Math.abs(x - LIFT_X) < 4.6 && ss < FINISH + 26) continue;
+    if (x > 26 && x < 74 && ss > FINISH - 90 && ss < FINISH + 58) continue;      // pulkbacken
+    if (ss > FINISH - 30 && a < 48) continue;                            // byn
     if (rnd() < 0.1) continue;
     addTree(x, ss, 0.62 + rnd() * 0.75);
   }
-  for (let i = 0; i < 90; i++) addTree((rnd() - 0.5) * 210, 862 + rnd() * 50, 0.8 + rnd() * 0.6);
+  for (let i = 0; i < 90; i++) addTree((rnd() - 0.5) * 210, END + 6 + rnd() * 50, 0.8 + rnd() * 0.6);
   for (const t of trees) if (Math.abs(t.x - center(t.s)) < HALF + 14) sim.addObstacle(t.x, t.s, 0.35);
 
   // Mjuka skuggor från månen, inbakade i ett metergrid
-  const SW = 220, SH = 990, S0 = -70, map = new Float32Array(SW * SH).fill(1);
+  const SW = 220, SH = END + 150, S0 = -70, map = new Float32Array(SW * SH).fill(1);
   const splat = (x, s, r, k) => {
     for (let j = Math.floor(s - r); j <= s + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) {
       const a = i + SW / 2, b = j - S0; if (a < 0 || b < 0 || a >= SW || b >= SH) continue;
@@ -106,7 +106,7 @@ export function buildWorld(scene, lib, sim) {
     a.setAttribute('color', new THREE.BufferAttribute(c, 3)); return a;
   });
   const CH = 64;
-  for (let c = -1; c < 15; c++) for (let k = 0; k < 3; k++) {
+  for (let c = -1; c < 43; c++) for (let k = 0; k < 3; k++) {
     const l = trees.filter((t) => Math.floor(t.s / CH) === c && t.k === k); if (!l.length) continue;
     const a = new THREE.InstancedMesh(kinds[k], solidMat, l.length), b = new THREE.InstancedMesh(far[k], solidMat, l.length);
     l.forEach((t, i) => {
@@ -120,7 +120,7 @@ export function buildWorld(scene, lib, sim) {
 
   // ---------- Terräng ----------
   const rows = [];
-  for (let s = -60; s < 912;) { rows.push(s); s += JUMPS.some((j) => s > j.lip - j.L - 2 && s < j.end + 1) ? 1 : 2; }
+  for (let s = -60; s < END + 60;) { rows.push(s); s += JUMPS.some((j) => s > j.lip - j.L - 2 && s < j.lip + 4) ? 1 : 2.5; }
   for (const j of JUMPS) rows.push(j.lip - 0.45, j.lip, j.lip + 0.02);
   rows.sort((a, b) => a - b);
   const cols = []; for (let o = -16; o <= 16; o++) cols.push(o);
@@ -167,6 +167,8 @@ export function buildWorld(scene, lib, sim) {
       let cr = [0.84, 0.89, 0.97];
       // Blå färglinjer på avhoppen och tunna i landningen, som i en riktig park
       for (const j of JUMPS) if (Math.abs(x - j.x) < j.hw + 0.4 && (Math.abs(s - j.lip + 0.2) < 0.3)) cr = [0.12, 0.3, 0.62];
+      for (const j of JUMPS) if (!j.flat && s > j.lip - j.L && s <= j.lip && Math.abs(Math.abs(x - j.x) - j.hw) < 0.55) cr = [0.12, 0.3, 0.62];
+      for (const j of JUMPS) if (j.deck > 10 && Math.abs(s - j.lip - j.deck) < 1.3 && Math.abs(x - j.x) < j.hw) cr = [0.3, 0.5, 0.8];
       Cc.set(cr, v * 3);
       if (r < b && c < W - 1) I.push(v, v + 1, v + W, v + 1, v + W + 1, v + W);
     }
@@ -177,13 +179,13 @@ export function buildWorld(scene, lib, sim) {
     chunks.push({ s: (rows[a] + rows[b]) / 2, near: m });
   }
   const plain = new THREE.Mesh(new THREE.CircleGeometry(2400, 24).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8fa0b8 }));
-  plain.position.set(0, -1.2, -900); scene.add(plain);
+  plain.position.set(0, -1.2, 0); world.plain = plain; scene.add(plain);
 
   // ---------- Fasta föremål ----------
   const cache = {}, get = (n) => (cache[n] ??= bake(lib[n]));
-  const put = (name, x, s, { rot = 0, pitch = 0, y = height(x, s), scale = 1, light = lampLight(x, s) } = {}) => {
+  const put = (name, x, s, { rot = 0, pitch = 0, y = height(x, s), scale = 1, sz = 1, light = lampLight(x, s) } = {}) => {
     const b = get(name);
-    M4.compose(V.set(x, y, -s), Q.setFromEuler(E.set(pitch, rot, 0, 'YXZ')), SC.setScalar(scale));
+    M4.compose(V.set(x, y, -s), Q.setFromEuler(E.set(pitch, rot, 0, 'YXZ')), SC.set(scale, scale, scale * sz));
     tint(Math.min(1.1, light) * 0.8);
     if (b.solid) { const q = b.solid.clone().applyMatrix4(M4), c = q.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * C.r, c.getY(i) * C.g, c.getZ(i) * C.b); statics.push({ s, g: q }); }
     if (b.glow) staticGlow.push(b.glow.clone().applyMatrix4(M4));
@@ -194,14 +196,22 @@ export function buildWorld(scene, lib, sim) {
     glows.push({ p: [p.x - p.side * 1.35, height(p.x, p.s) + 8.7, -p.s], c: [1, 0.72, 0.4], r: 5.2 });
   }
   const gate = (n, s, w, x) => { put(n, x, s, { light: 0.7 }); for (const d of [-1, 1]) sim.addObstacle(x + d * w / 2, s, 0.3); };
-  gate('GateStart', 9, 13, 0); gate('GateBig', BIG.lip - BIG.L - 12, 20, 0); gate('GateFinish', FINISH, 24, 0);
-  for (const r of RAILS) put(r.model, r.x, r.s0, { y: r.y0, pitch: Math.atan(r.slope) });
-  for (const j of JUMPS) for (const d of [-1, 1]) put('SlalomPole', j.x + d * (j.hw + 0.5), j.lip - 0.3);
+  gate('GateStart', 9, 13, 0); gate('GateFinish', FINISH, 24, 0);
+  const big = JUMPS.filter((j) => ['L', 'XL', 'MEGA'].includes(j.type));
+  big.forEach((j, i) => gate(['GateL', 'GateXL', 'GateL2', 'GateBig'][i], j.lip - j.L - 6, [20, 22, 20, 24][i], j.x));
+  put('Lodge', big[0].x, big[0].lip + 13, { rot: 0, scale: 0.62, light: 0.7 }); put('Groomer', big[1].x, big[1].lip + 16, { light: 0.9 });
+  glows.push({ p: [big[1].x, height(big[1].x, big[1].lip + 16) + 3.1, -(big[1].lip + 16) + 2.4], c: [1, 0.85, 0.6], r: 4 });
+  // Marschaller längs ramperna
+  for (const j of JUMPS) if (!j.flat) for (const d of [-1, 1]) for (let q = 0; q < 3; q++) {
+    const s = j.lip - q * j.L * 0.48, x = j.x + d * (j.hw + 0.9), y = height(x, s); put('Torch', x, s, { y }); glows.push({ p: [x, y + 1.4, -s], c: [1, 0.5, 0.16], r: 1.7 });
+  }
+  for (const r of RAILS) put(r.model, r.x, r.s0, { y: r.y0, pitch: Math.atan(r.slope), sz: r.len / r.unit });
+  for (const j of JUMPS) if (j.flat) for (const d of [-1, 1]) put('SlalomPole', j.x + d * (j.hw + 0.5), j.lip - 0.3);
   const { lodge, fire, station } = VILLAGE;
   put('Lodge', lodge.x, lodge.s, { rot: -0.45, light: 0.45 }); sim.addObstacle(lodge.x, lodge.s, 4.5);
   put('FirePit', fire.x, fire.s, { light: 1 });
   put('PersonB', fire.x + 2.6, fire.s - 1.2, { rot: 1.15 + 0.0, light: 0.9 }); put('PersonB', fire.x + 1.1, fire.s + 2.65, { rot: -0.4 + 3.14 - 3.14, light: 0.9 });
-  put('PersonA', fire.x - 2.6, fire.s + 1.6, { rot: -1.0, light: 0.9 }); put('PersonA', -9, 797, { rot: Math.PI, light: 0.5 }); put('PersonA', -10.2, 797.6, { rot: Math.PI * 0.8, light: 0.5 });
+  put('PersonA', fire.x - 2.6, fire.s + 1.6, { rot: -1.0, light: 0.9 }); put('PersonA', -9, FINISH + 25, { rot: Math.PI, light: 0.5 }); put('PersonA', -10.2, FINISH + 25.6, { rot: Math.PI * 0.8, light: 0.5 });
   put('PersonA', PULKA.x + 4, PULKA.s0 - 2, { rot: 1.6, scale: 0.75 });
   put('LiftStation', station.x, station.s, { light: 0.6 });
   glows.push({ p: [lodge.x - 1.5, 2.2, -lodge.s + 4], c: [0.6, 0.36, 0.15], r: 6 }, { p: [fire.x, 0.9, -fire.s], c: [1, 0.45, 0.13], r: 4.5 });
@@ -215,7 +225,7 @@ export function buildWorld(scene, lib, sim) {
   for (const d of [-1.3, 1.3]) for (let s = towers[0]; s < station.s; s += 11) pts.push(LIFT_X + d, cableY(s), -s, LIFT_X + d, cableY(Math.min(station.s, s + 11)), -Math.min(station.s, s + 11));
   const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   scene.add(new THREE.LineSegments(cg, new THREE.LineBasicMaterial({ color: 0x0c1018 })));
-  const NB = 34, span = station.s - towers[0], btn = new THREE.InstancedMesh(get('LiftButton').solid, solidMat, NB * 2);
+  const SP = 24, NB = 26, span = station.s - towers[0], btn = new THREE.InstancedMesh(get('LiftButton').solid, solidMat, NB * 2);
   const riderG = mergeGeometries([get('PersonA').solid, ...[-0.13, 0.13].map((x) => get('Ski').solid.clone().translate(x, 0, 0))]);
   const riders = new THREE.InstancedMesh(riderG, solidMat, NB); btn.frustumCulled = riders.frustumCulled = false; scene.add(btn, riders);
   for (let i = 0; i < NB; i++) riders.setColorAt(i, C.setHSL(rnd(), 0.15, 0.9).multiplyScalar(1.7));
@@ -237,21 +247,53 @@ export function buildWorld(scene, lib, sim) {
 
   scene.add(glowPoints(glows)); buildSky(scene);
 
-  return {
+  // ---------- Fartpilar ----------
+  const bp = [], bu = [];
+  for (const b of BOOSTS) for (let s = b.s0; s < b.s1 - 0.1; s += 1.5) for (let q = 0; q < 2; q++) {
+    const x0 = b.x + (q - 1) * b.hw, x1 = x0 + b.hw, y = (x, k) => height(x, k) + 0.05, a = s, c = s + 1.5, v0 = (s - b.s0) / 4.5, v1 = v0 + 1 / 3;
+    const A = [x0, y(x0, a), -a], B = [x1, y(x1, a), -a], D = [x0, y(x0, c), -c], F = [x1, y(x1, c), -c];
+    bp.push(...A, ...B, ...D, ...B, ...F, ...D); const u0 = q - 1, u1 = q; bu.push(u0, v0, u1, v0, u0, v1, u1, v0, u1, v1, u0, v1);
+  }
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2));
+  const bm = new THREE.Mesh(bg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: time }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    vertexShader: 'varying vec2 u; varying float d; void main(){ u=uv; vec4 p=modelViewMatrix*vec4(position,1.); d=-p.z; gl_Position=projectionMatrix*p; }',
+    fragmentShader: `varying vec2 u; varying float d; uniform float t; void main(){ float k=fract(u.y+abs(u.x)*.45-t*1.6); float a=smoothstep(.45,.55,k)*smoothstep(1.,.92,k)*smoothstep(1.,.88,abs(u.x));
+      gl_FragColor=vec4(vec3(.12,.75,.5)*(a*.85+.1)*smoothstep(260.,60.,d),1.); }` }));
+  bm.renderOrder = 2; scene.add(bm);
+
+  // ---------- Ljuskorn: linjer i pisten och bågar över hoppen ----------
+  const orbs = [], G2 = 4.3;
+  for (const j of JUMPS) if (!j.flat && j.type !== 'roll') {
+    const ty = (height(j.x, j.lip) - height(j.x, j.lip - 0.3)) / 0.3 * j.v + 1.4, y0 = height(j.x, j.lip), n = { S: 5, M: 7, L: 9, XL: 11, MEGA: 14 }[j.type], T = (j.deck + j.land * 0.5) / j.v;
+    for (let i = 1; i <= n; i++) { const t = T * i / (n + 1); orbs.push({ x: j.x, s: j.lip + j.v * t, y: y0 + ty * t - G2 * t * t + 0.9 }); }
+  }
+  for (const j of JUMPS) if (j.flat || j.type === 'M' || j.type === 'XL') for (let i = 0; i < 5; i++) { const s = j.lip - j.L - 14 - i * 5, x = center(s) + (j.x - center(s)) * (1 - i / 6) + (j.flat ? 0 : Math.sin(i * 1.2) * 3); orbs.push({ x, s, y: height(x, s) + 0.9 }); }
+  orbs.sort((a, b) => a.s - b.s); sim.orbs = orbs; world.orbs = orbs;
+  const og = new THREE.BufferGeometry(); og.setAttribute('position', new THREE.Float32BufferAttribute(orbs.flatMap((o) => [o.x, o.y, -o.s]), 3));
+  const oa = new THREE.BufferAttribute(new Float32Array(orbs.length).fill(1), 1); og.setAttribute('on', oa);
+  const om = new THREE.Points(og, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: time, uH: glowPoints.h },
+    vertexShader: `attribute float on; uniform float t,uH; varying float a; void main(){ vec3 p=position; p.y+=.12*sin(t*3.+p.z); vec4 q=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; float d=-q.z; a=on*smoothstep(170.,90.,d)*smoothstep(.5,3.,d); gl_PointSize=a>0.?clamp(1.5*uH*projectionMatrix[1][1]/d,3.,uH*.3):0.; }`,
+    fragmentShader: 'varying float a; void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.) discard; float c=smoothstep(.34,.24,r); gl_FragColor=vec4((vec3(.35,1.,.72)*pow(1.-r,2.4)*.7+vec3(.85,1.,.93)*c)*a,1.); }' }));
+  om.frustumCulled = false; om.renderOrder = 5; scene.add(om);
+  world.orb = (o, on) => { if (o) oa.array[orbs.indexOf(o)] = on; else oa.array.fill(1); oa.needsUpdate = true; };
+
+  return Object.assign(world, {
     update(t, dt, camS) {
+      plain.position.z = -camS;
       time.value = t;
       for (const c of chunks) {
         const d = Math.max(c.s - camS, camS - c.s), r = c.r ?? 40;
         const vis = d < 430 + r && c.s > camS - 60 - r;
-        c.near.visible = vis && (!c.far || d < 125); if (c.far) c.far.visible = vis && d >= 125;
+        c.near.visible = vis && (!c.far || d < 95); if (c.far) c.far.visible = vis && d >= 95;
       }
-      const o = (t * 2.6) % (span / NB);
+      // Bara knapparna i närheten av kameran ritas
+      const o = t * 2.6, first = Math.floor((camS - 40 + o) / SP);
       for (let i = 0; i < NB; i++) {
-        const up = station.s - (i * span / NB + o), dn = towers[0] + i * span / NB + o;
+        const id = first + i, inR = (q) => Math.max(towers[0] + 1, Math.min(station.s - 2, q)), up = inR(id * SP - o), dn = inR((Math.floor((camS - 40 - o) / SP) + i) * SP + o);
         const cy = cableY(up), gy = height(LIFT_X + 1.3, up + 1.1);
         btn.setMatrixAt(i, M4.makeTranslation(LIFT_X + 1.3, cy, -up)); btn.setMatrixAt(NB + i, M4.makeTranslation(LIFT_X - 1.3, cableY(dn), -dn));
         // Alla knappar har inte passagerare; vänd uppåt backen
-        M4.makeRotationY(Math.PI).setPosition(LIFT_X + 1.3, gy, -(up + 1.1)); if ((i * 7) % 5 > 2) M4.scale(SC.setScalar(0.0001)); riders.setMatrixAt(i, M4);
+        M4.makeRotationY(Math.PI).setPosition(LIFT_X + 1.3, gy, -(up + 1.1)); if ((Math.abs(id) * 7) % 5 > 2 || up < 20 || up > station.s - 3) M4.scale(SC.setScalar(0.0001)); riders.setMatrixAt(i, M4);
       }
       btn.instanceMatrix.needsUpdate = riders.instanceMatrix.needsUpdate = true;
       for (const p of pulkor) {
@@ -260,7 +302,7 @@ export function buildWorld(scene, lib, sim) {
         grad(x, s, g); p.m.position.set(x, height(x, s), -s); p.m.rotation.set(Math.atan(g.s), dn ? 0 : Math.PI, 0, 'XYZ');
       }
     },
-  };
+  });
 }
 
 // ---------- Himmel, norrsken, Luleå ----------
@@ -272,7 +314,7 @@ function buildSky(scene) {
     fragmentShader: `varying vec3 d; uniform vec3 fogC, moon; float h(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.7)))*43758.54);}
       void main(){ vec3 n=normalize(d); float y=max(n.y,0.);
       vec3 c=mix(fogC,vec3(.028,.05,.115),smoothstep(0.,.32,y)); c=mix(c,vec3(.008,.014,.04),smoothstep(.25,.9,y));
-      float city=exp(-pow(n.x*2.2-.15,2.)*2.)*step(n.z,0.); c+=vec3(.34,.17,.07)*city*exp(-abs(n.y+.02)*13.);
+      float city=exp(-pow(n.x*2.2-.15,2.)*2.)*step(n.z,0.); c+=vec3(.34,.17,.07)*city*exp(-abs(n.y+.02)*13.)*smoothstep(-.035,.0,n.y);
       vec3 q=n*170.; vec3 id=floor(q); float r=h(id); float s=step(.9965,r)*smoothstep(.45,.0,length(fract(q)-.5)); c+=s*smoothstep(.06,.3,y)*vec3(.8,.9,1.);
       float m=dot(n,moon); c+=vec3(.9,.92,.85)*smoothstep(.99978,.99988,m)+vec3(.16,.2,.28)*pow(max(m,0.),220.);
       gl_FragColor=vec4(c,1.);
@@ -290,13 +332,13 @@ function buildSky(scene) {
       if (j < n && !v) ix.push(j * 2, j * 2 + 2, j * 2 + 1, j * 2 + 1, j * 2 + 2, j * 2 + 3);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix);
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: time, k: { value: k }, o: { value: i * 9.1 } },
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: time, flow: flowU, k: { value: k }, o: { value: i * 9.1 } },
       vertexShader: `varying vec2 u; uniform float t,o; void main(){ u=uv; vec3 p=position; p.z+=60.*sin(uv.x*11.+t*.22+o); p.y+=35.*sin(uv.x*8.-t*.17+o); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
-      fragmentShader: `varying vec2 u; uniform float t,k,o; float s(float x){return .5+.5*sin(x);}
+      fragmentShader: `varying vec2 u; uniform float t,k,o,flow; float s(float x){return .5+.5*sin(x);}
         void main(){ float x=u.x*40.+o; float ray=.45+.3*s(x*1.7+t*.5+2.*s(x*.35-t*.2))+.25*s(x*5.3-t*.7);
         float fold=.25+.75*pow(s(x*.33+t*.13+1.5*s(x*.13)),1.5); float v=u.y;
         float a=smoothstep(0.,.07,v)*pow(1.-v,1.9)*ray*fold*smoothstep(0.,.12,u.x)*smoothstep(1.,.88,u.x);
-        vec3 c=mix(vec3(.12,.85,.45),vec3(.35,.22,.7),smoothstep(.12,.75,v)); gl_FragColor=vec4(c*a*.62*k,1.); }` }));
+        vec3 c=mix(vec3(.12,.85,.45),vec3(.35,.22,.7),smoothstep(.12,.75,v)); gl_FragColor=vec4(c*a*(.62+.75*flow)*k,1.); }` }));
     m.renderOrder = -9; m.frustumCulled = false; sky.add(m);
   }
 
@@ -324,5 +366,5 @@ function buildSky(scene) {
   const city = new THREE.Points(cg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: time, uH: glowPoints.h },
     vertexShader: `attribute vec3 color; varying vec3 c; uniform float t,uH; void main(){ c=color*(.8+.2*sin(t*2.+position.x*3.)); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_PointSize=max(2.5,uH*.0058); }`,
     fragmentShader: 'varying vec3 c; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(c*pow(max(0.,1.-r),1.4),1.); }' }));
-  city.frustumCulled = false; city.renderOrder = 4; scene.add(city);
+  city.frustumCulled = false; city.renderOrder = -7; sky.add(city);
 }

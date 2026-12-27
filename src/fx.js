@@ -22,6 +22,16 @@ export class Fx {
     const tr = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ color: 0x2a3b58, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
     tr.frustumCulled = false; tr.renderOrder = 1; scene.add(tr);
 
+    // Ljusband efter skidorna i luften
+    this.rn = 34; this.rp = new Float32Array(this.rn * 4 * 3); this.hist = [];
+    const rg = this.rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(this.rp, 3).setUsage(THREE.DynamicDrawUsage));
+    const ra = new Float32Array(this.rn * 4), ri = []; for (let i = 0; i < this.rn; i++) for (let j = 0; j < 4; j++) ra[i * 4 + j] = 1 - i / (this.rn - 1);
+    for (let i = 0; i < this.rn - 1; i++) for (const k of [0, 2]) { const a = i * 4 + k; ri.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
+    rg.setAttribute('a', new THREE.BufferAttribute(ra, 1)); rg.setIndex(ri); this.ru = { k: { value: 0 }, c: { value: new THREE.Color(0.15, 0.8, 0.55) } };
+    const rm = new THREE.Mesh(rg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: this.ru,
+      vertexShader: 'attribute float a; varying float v; void main(){ v=a; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float v; uniform float k; uniform vec3 c; void main(){ gl_FragColor=vec4(c*v*v*k,1.); }' }));
+    rm.frustumCulled = false; rm.renderOrder = 6; scene.add(rm);
+
     // Snöfall i en låda som följer kameran
     const sn = 800, sp = new Float32Array(sn * 3); for (let i = 0; i < sn * 3; i++) sp[i] = Math.random() * 40;
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
@@ -44,7 +54,16 @@ export class Fx {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = Math.random() * pow; this.puff(sim.x + Math.cos(a) * 0.4, sim.y + 0.1, -sim.s + Math.sin(a) * 0.6, sim.vx * 0.55 + Math.cos(a) * r, 0.6 + Math.random() * pow * 0.8, -sim.vs * 0.55 + Math.sin(a) * r, 0.1 + Math.random() * 0.22, 0.5 + Math.random() * 0.6, l); }
   }
 
-  clear() { this.tp.fill(0); this.tg.attributes.position.needsUpdate = true; this.last = [null, null]; this.life.fill(0); }
+  clear() { this.tp.fill(0); this.tg.attributes.position.needsUpdate = true; this.last = [null, null]; this.life.fill(0); this.hist = []; }
+
+  ribbon(sim, skier, dt) {
+    const on = (sim.mode === 'air' && sim.airT > 0.05) || sim.mode === 'grind' || sim.flowT > 0;
+    this.ru.k.value += ((on ? 0.62 : 0) - this.ru.k.value) * Math.min(1, dt * 7);
+    if (sim.flowT > 0) this.ru.c.value.setRGB(1, 0.62, 0.2); else this.ru.c.value.setRGB(0.15, 0.8, 0.55);
+    if (dt <= 0) return; this.rt = (this.rt ?? 0) + dt; const h = this.hist, p = skier.tails(); if (this.rt > 0.016 || !h.length) { h.unshift(p); this.rt = 0; if (h.length > this.rn) h.pop(); } else h[0] = p;
+    for (let i = 0; i < this.rn; i++) this.rp.set(h[Math.min(i, h.length - 1)], i * 12);
+    this.rg.attributes.position.needsUpdate = true;
+  }
 
   update(sim, dt, t, cam) {
     this.su.t.value = t; this.su.cam.value.copy(cam.position);
