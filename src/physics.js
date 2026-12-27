@@ -58,7 +58,11 @@ export class Sim {
     // Utan styrning följer åkaren pistens riktning. Direkt men mjuk respons.
     const line = Math.atan((center(this.s + 6) - center(this.s - 6)) / 12);
     const maxYaw = lerp(1.05, 0.72, clamp(v / 22, 0, 1));
-    const target = this.done ? 1.35 * smoothT(this.finishT / 1.6) : line + this.steer * maxYaw;
+    // Utanför pisten tar djupsnön emot och skidorna söker sig tillbaka
+    const side = this.x - center(this.s), out = clamp((Math.abs(side) - HALF) / 4, 0, 1);
+    let turn = this.steer * maxYaw;
+    if (out > 0) turn = side > 0 ? Math.min(turn, lerp(maxYaw, -0.3, out)) : Math.max(turn, lerp(-maxYaw, 0.3, out));
+    const target = this.done ? 1.35 * smoothT(this.finishT / 1.6) : line + turn;
     this.yaw = damp(this.yaw, target, 5.2, dt);
 
     const fx = Math.sin(this.yaw), fs = Math.cos(this.yaw);
@@ -69,11 +73,11 @@ export class Sim {
     f += lost * (this.done ? 0 : 0.5); // en skuren sväng behåller fart
     this.spray = damp(this.spray, clamp(Math.abs(l) * 0.35, 0, 1.6), 12, dt);
     // Laddning (hålla in) = fartställning, mindre luftmotstånd
-    const off = clamp((Math.abs(this.x - center(this.s)) - HALF) / 3, 0, 1);
-    f -= (0.13 + (inp.hold ? 0.0058 : 0.0074) * f * f + off * f * 0.35 + (this.done ? f * 0.55 : 0)) * dt;
+    const off = out;
+    f -= (0.13 + (inp.hold ? 0.0058 : 0.0074) * f * f + off * Math.max(0, f - 6) * 0.45 + (this.done ? f * 0.55 : 0)) * dt;
     f = Math.max(f, this.done ? 0 : 1.5);
     this.vx = f * fx + l2 * fs; this.vs = f * fs - l2 * fx;
-    if (off > 0) this.vx -= Math.sign(this.x - center(this.s)) * off * 4 * dt;
+    if (off > 0) this.vx -= Math.sign(side) * off * 9 * dt;
     this.edge = damp(this.edge, clamp((this.yaw - line) * v * 0.075, -0.85, 0.85), 8, dt);
 
     // Ladda och poppa. Släpp strax före läppen sparas till själva läppen.

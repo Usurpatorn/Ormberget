@@ -20,7 +20,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(); scene.background = FOG; scene.fog = new THREE.Fog(FOG, 25, 430);
 const cam = new THREE.PerspectiveCamera(65, 1, 0.2, 4500);
 scene.add(new THREE.HemisphereLight(0x7690c4, 0x35425c, 1.15));
-const moon = new THREE.DirectionalLight(0xa9c1f0, 1.25); moon.castShadow = true;
+const moon = new THREE.DirectionalLight(0xa9c1f0, 1.05); moon.castShadow = true;
 moon.shadow.mapSize.set(512, 512); moon.shadow.radius = 5; moon.shadow.bias = -0.002; moon.shadow.normalBias = 0.03;
 Object.assign(moon.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 60 }); scene.add(moon, moon.target);
 
@@ -33,7 +33,7 @@ function resize() {
 addEventListener('resize', resize); resize();
 function adapt(ms) {
   if (ms > 100) return; avg = lerp(avg, ms, 0.05);
-  if (avg > 19.5) { fastF = 0; if (++slowF > 45 && pr > 0.8) { pr = Math.max(0.8, pr - 0.2); slowF = 0; avg = 16; resize(); } } else slowF = 0;
+  if (avg > 19.5) { fastF = 0; if (++slowF > 45 && pr > 1) { pr = Math.max(1, pr - 0.2); slowF = 0; avg = 16; resize(); } } else slowF = 0;
 }
 
 // ---------- HUD ----------
@@ -98,11 +98,11 @@ const camPos = new THREE.Vector3(), look = new THREE.Vector3(), want = new THREE
 function camera(dt, rdt) {
   const port = cam.aspect < 1, v = sim.speed, air = sim.mode === 'air' && sim.airT > 0.1;
   if (state === 'menu') {
-    const a = Math.sin(t * 0.13) * 0.35 - 0.5; want.set(sim.x + Math.sin(a) * 5, sim.y + 1.75, -sim.s + Math.cos(a) * 5); camPos.copy(want); look.set(sim.x + (port ? 0 : 1.2), sim.y + (port ? 1.7 : 1.4), -sim.s - 3); fov = port ? 66 : 50;
+    const a = Math.sin(t * 0.13) * 0.35 - 0.5; want.set(sim.x + Math.sin(a) * 5, sim.y + 1.75, -sim.s + Math.cos(a) * 5); camPos.copy(want); look.set(sim.x + (port ? 0.1 : -1.4), sim.y + (port ? 0.75 : 1.2), -sim.s - 3); fov = port ? 66 : 50;
   } else {
     const dir = v > 1.5 ? Math.atan2(sim.vx, sim.vs) : 0; camYaw = damp(camYaw, state === 'done' || sim.done ? 0.5 : dir * 0.75, 3.6, dt);
     const inBig = air && sim.big; orbit = damp(orbit, inBig ? 0.85 : 0, inBig ? 1.6 : 2.6, rdt);
-    camD = damp(camD, (port ? 5.6 : 5.2) + (air ? 1.3 : 0) + (inBig ? 1.6 : 0) + v * 0.035, 3, dt);
+    camD = damp(camD, (port ? 5.6 : 5.2) + (air ? 1.3 : 0) + (inBig ? 0.1 : 0) + v * 0.035, 3, dt);
     const a = camYaw + orbit, h = 2.15 + (air ? 0.5 : 0) + sim.load * -0.25;
     want.set(sim.x - Math.sin(a) * camD, sim.y + h, -sim.s + Math.cos(a) * camD);
     // Kameran följer utan släpning framåt men mjukt i sid- och höjdled

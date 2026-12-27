@@ -15,7 +15,7 @@ export class Skier {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLamp; uniform vec3 uWarm;')
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float w=.35+.65*saturate(dot(normal,up)*.55+dot(normal,normalize(vec3(.5,.2,.8)))*.5);
-        reflectedLight.indirectDiffuse+=diffuseColor.rgb*uWarm*uLamp*w*1.1;`);
+        reflectedLight.indirectDiffuse+=diffuseColor.rgb*uWarm*uLamp*w*1.9;`);
     };
     const geo = {}, part = (n, parent, x = 0, y = 0, z = 0) => {
       geo[n] ??= bake(lib[n]).solid;
@@ -49,10 +49,10 @@ export class Skier {
     this.springV += (-90 * this.spring - 11 * this.springV) * dt - clamp(terrainJolt, -0.4, 0.4);
     this.spring = clamp(this.spring + this.springV * dt, -0.36, 0.1);
 
-    const T = { h: 0.79, tor: 0.42, armF: 0.75, armO: 0.32, elb: 0.95, grab: 0, wide: 0.15 };
+    const T = { h: 0.73, tor: 0.5, armF: 0.75, armO: 0.32, elb: 0.95, grab: 0, wide: 0.15 };
     if (m === 'ground') {
       const e = Math.abs(sim.edge);
-      T.h -= 0.05 * clamp(v / 18, 0, 1) + e * 0.13 + sim.load * 0.24; T.tor += sim.load * 0.45 + e * 0.12;
+      T.h -= 0.05 * clamp(v / 18, 0, 1) + e * 0.08 + sim.load * 0.24; T.tor += sim.load * 0.45 + e * 0.12;
       T.armF += sim.load * -0.9; T.armO += e * 0.35; T.wide = 0.15 + e * 0.05;
       if (v < 3) { T.h = 0.86; T.tor = 0.15; T.armF = 0.35; }
     } else if (air) {
@@ -67,7 +67,7 @@ export class Skier {
     p.lean = damp(p.lean, sim.edge, 14, dt); p.twist = damp(p.twist, m === 'ground' ? sim.yaw * 0.55 : clamp(sim.ws * 0.07, -0.5, 0.5), 9, dt);
 
     // Skiss: höfterna ligger inåt svängen, överkroppen rätas upp (vinkling)
-    const h = clamp(p.h + this.spring, 0.36, 0.98), hipX = p.lean * 0.42 * h, hipY = h * Math.cos(p.lean * 0.45) + 0.04, hipZ = 0.02 + (0.88 - h) * 0.42;
+    const h = clamp(p.h + this.spring, 0.36, 0.98), hipX = p.lean * 0.72 * h, hipY = h * Math.cos(p.lean * 0.6) + 0.04, hipZ = 0.02 + (0.88 - h) * 0.44;
     this.hip.position.set(hipX, hipY, hipZ); this.hip.rotation.set(-0.1 - (0.88 - h) * 0.3, -p.twist * 0.3, -p.lean * 0.4);
     this.torso.rotation.set(-p.tor, p.twist * 0.8, p.lean * 0.22 - (p.grab * 0.35));
     this.head.rotation.set(p.tor * 0.85 + 0.05, p.twist * 0.25, p.lean * 0.15);

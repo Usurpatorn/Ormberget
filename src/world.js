@@ -5,7 +5,7 @@ import { height, grad, center, lampLight, smooth, lerp, clamp, JUMPS, RAILS, LAM
 
 export const FOG = new THREE.Color(0x24324a);
 export const MOON = new THREE.Vector3(-0.5, 0.68, -0.52).normalize();
-export const WARM = new THREE.Color(1.0, 0.72, 0.42);
+export const WARM = new THREE.Color(1.0, 0.66, 0.34);
 let seed = 11;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), SC = new THREE.Vector3(), C = new THREE.Color();
@@ -27,7 +27,7 @@ export function bake(root) {
   return { solid: solid.length ? mergeGeometries(solid) : null, glow: glow.length ? mergeGeometries(glow) : null };
 }
 
-const tint = (l, c = C) => c.setRGB(0.9 + 2.7 * l, 0.9 + 1.75 * l, 0.95 + 0.85 * l);
+const tint = (l, c = C) => c.setRGB(1.5 + 4.6 * l, 1.55 + 3.1 * l, 1.65 + 1.5 * l);
 
 // Fejkad strålkastarglöd: punkter som inte försvinner i dimman utan bara blir mindre
 export function glowPoints(list) {
@@ -40,7 +40,7 @@ export function glowPoints(list) {
     vertexShader: `attribute vec3 color; attribute float size; uniform float uH; varying vec3 vC;
       void main(){ vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p;
       float d=-p.z; gl_PointSize=clamp(size*uH*projectionMatrix[1][1]/d,2.5,uH*.7);
-      vC=color*mix(1.,.45,smoothstep(20.,500.,d))*smoothstep(1.,9.,d); }`,
+      vC=color*mix(1.,.45,smoothstep(60.,700.,d))*smoothstep(1.,9.,d); }`,
     fragmentShader: `varying vec3 vC; void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.) discard;
       float a=pow(1.-r,3.2)*.75+smoothstep(.13,.03,r); gl_FragColor=vec4(vC*a,1.); }`,
   });
@@ -137,15 +137,15 @@ export function buildWorld(scene, lib, sim) {
       .replace('#include <color_fragment>', `#include <color_fragment>
       float dist=length(vW-cameraPosition);
       vec2 tx=texture2D(uTex,vW.xz*vec2(.25,.21)).rg; float big=texture2D(uTex,vW.xz*.013).g;
-      float det=1.-smoothstep(12.,60.,dist);
-      diffuseColor.rgb*=mix(1.,mix(tx.g*.85+.1,tx.r,vBake.z),.6*det+.12)*(.93+.12*big);`)
+      float det=1.-smoothstep(7.,34.,dist);
+      diffuseColor.rgb*=mix(1.,mix(tx.g*.85+.1,tx.r,vBake.z),.62*det+.03)*(.93+.12*big);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       vec3 full=BRDF_Lambert(diffuseColor.rgb)*directionalLights[0].color*saturate(dot(normal,directionalLights[0].direction));
       float sun=clamp(dot(reflectedLight.directDiffuse,vec3(1.))/max(dot(full,vec3(1.)),1e-4),0.,1.);
       reflectedLight.directDiffuse*=vBake.x;
-      reflectedLight.indirectDiffuse*=.55+.45*vBake.x;
+      reflectedLight.indirectDiffuse*=.36+.34*vBake.x;
       float lamp=vBake.y*mix(.45,1.,sun);
-      reflectedLight.indirectDiffuse+=diffuseColor.rgb*uWarm*lamp*.62;
+      reflectedLight.indirectDiffuse+=diffuseColor.rgb*uWarm*lamp*1.15;
       // Glitter: korn som blixtrar till när kameran rör sig
       if(dist<34.){ vec2 q=vW.xz*17.; vec2 id=floor(q); float r=h21(id); float r2=h21(id+71.3);
         vec3 vd=normalize(cameraPosition-vW);
@@ -191,7 +191,7 @@ export function buildWorld(scene, lib, sim) {
   for (const p of LAMPS) {
     put('Lamp', p.x, p.s, { rot: p.side > 0 ? Math.PI : 0 });
     sim.addObstacle(p.x, p.s, 0.15);
-    glows.push({ p: [p.x - p.side * 1.35, height(p.x, p.s) + 8.7, -p.s], c: [1, 0.74, 0.42], r: 2.7 });
+    glows.push({ p: [p.x - p.side * 1.35, height(p.x, p.s) + 8.7, -p.s], c: [1, 0.72, 0.4], r: 5.2 });
   }
   const gate = (n, s, w, x) => { put(n, x, s, { light: 0.7 }); for (const d of [-1, 1]) sim.addObstacle(x + d * w / 2, s, 0.3); };
   gate('GateStart', 9, 13, 0); gate('GateBig', BIG.lip - BIG.L - 12, 20, 0); gate('GateFinish', FINISH, 24, 0);

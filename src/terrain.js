@@ -116,7 +116,7 @@ export function grad(x, s, out) {
 export const LAMPS = [];
 for (let s = 4, i = 0; s < 800; s += 27, i++) {
   const side = i % 2 ? 1 : -1;
-  LAMPS.push({ s, side, x: center(s) + side * (HALF + 3.2) });
+  LAMPS.push({ s, side, x: center(s) + side * (HALF + 4.7) });
 }
 export const VILLAGE = { lodge: { x: 27, s: 806 }, fire: { x: 15.5, s: 812 }, station: { x: LIFT_X, s: 786 } };
 
@@ -127,7 +127,7 @@ export function lampLight(x, s) {
     const ds = s - p.s;
     if (ds > 34 || ds < -34) continue;
     const dx = x - (p.x - p.side * 3.5), d2 = dx * dx + ds * ds;
-    l += 1.05 / (1 + d2 / 62) ** 1.7;
+    l += 1.25 / (1 + d2 / 54) ** 1.9;
   }
   const f = VILLAGE.fire, df = (x - f.x) ** 2 + (s - f.s) ** 2;
   l += 1.3 / (1 + df / 14) ** 1.5;
