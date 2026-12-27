@@ -193,8 +193,7 @@ join("Forearm", [tube((0, 0, .02), (0, 0, -.22), .068, .055, JACKET, 6),
                  ball(.075, (0, .01, -.27), DARK, (1, 1.1, 1.1))])
 join("Thigh", [tube((0, 0, .04), (0, 0, -.42), .115, .085, PANTS, 6)])
 join("Shin", [tube((0, 0, .03), (0, 0, -.30), .088, .078, PANTS, 6),
-              box((.14, .2, .2), (0, .01, -.33), DARK, top=(.95, .8)),
-              box((.13, .32, .1), (0, .05, -.43), JACKET2, top=(1, .85))])
+              box((.14, .2, .2), (0, .01, -.33), DARK, top=(.95, .8))])
 
 
 def ski():
@@ -208,7 +207,8 @@ def ski():
         for j in range(4):
             f.append((a + j, a + (j + 1) % 4, b + (j + 1) % 4, b + j))
     f += [(3, 2, 1, 0), tuple(len(v) - 4 + j for j in range(4))]
-    return [mesh(v, f, SKI), box((.075, .34, .035), (0, 0, .05), DARK)]
+    return [mesh(v, f, SKI), box((.075, .34, .035), (0, 0, .05), DARK),
+            box((.12, .31, .1), (0, .05, .11), JACKET2, top=(.95, .8))]
 
 
 join("Ski", ski())
@@ -349,7 +349,23 @@ def gate(name, label, w, h, col, size):
 
 
 gate("GateStart", "ORMBERGET", 13, 4.6, BLUE, 1.3)
-gate("GateBig", "BIG JUMP", 20, 5.2, PINK, 1.35)
+gate("GateBig", "MEGA JUMP", 24, 5.8, PINK, 1.5)
+gate("GateL", "ÖVER STUGAN", 20, 5.2, BLUE, 1.35)
+gate("GateXL", "ÖVER PISTMASKINEN", 22, 5.4, YELLOW, 1.3)
+gate("GateL2", "NORRSKENET", 20, 5.2, BLUE, 1.35)
+
+# ---------- Pistmaskin (nosen mot -Y, uppför backen) ----------
+gro = [box((3.4, 5.4, .7), (0, 0, 1.0), RED), box((2.7, 2.1, 1.5), (0, -1.1, 2.1), RED, top=(.88, .8)),
+       box((2.35, .12, .8), (0, -2.0, 2.25), WINDOW, (-.14, 0, 0)), box((2.6, 1.6, .75), (0, 1.4, 1.7), DARK),
+       box((5.4, .35, 1.25), (0, -4.0, .65), YELLOW, (.18, 0, 0)), box((4.8, 1.3, .5), (0, 3.8, .35), DARK),
+       box((2.8, 2.2, .12), (0, -1.1, 2.93), SNOW), tube((.9, 1.4, 2), (.9, 1.4, 3.1), .09, .09, STEEL, 6),
+       ball(.17, (0, -.6, 3.12), mat("glow_beacon", "ff9a2e"))]
+for sx in (-1, 1):
+    gro += [box((.95, 5.8, .95), (sx * 1.95, 0, .5), DARK, top=(1, .86)), box((.3, .14, .22), (sx * 1.0, -2.2, 3.05), LAMPGLOW),
+            tube((sx * 1.0, -2.6, 1.0), (sx * 1.2, -3.9, .7), .1, .1, STEEL, 5), tube((sx, 2.6, 1), (sx, 3.6, .5), .1, .1, STEEL, 5)]
+join("Groomer", gro)
+join("Torch", [tube((0, 0, -.3), (0, 0, 1.05), .035, .035, WOOD, 5), tube((0, 0, 1.0), (0, 0, 1.2), .09, .12, DARK, 6),
+               tube((0, 0, 1.2), (0, 0, 1.55), .09, .01, mat("glow_flame", "ffa040"), 5)])
 gate("GateFinish", "MÅL", 24, 5.4, RED, 1.4)
 join("SlalomPole", [tube((0, 0, -.3), (0, 0, 1.5), .035, .03, PINK, 6), box((.02, .5, .3), (0, .26, 1.3), PINK)])
 

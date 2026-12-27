@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Kvällsåkning i en skogsbacke i Luleå. Rail, box, hopp och ett Big Jump.">
+<meta name="description" content="Kvällsåkning i en skogsbacke i Luleå. Stora hopp, rails och hundratals trickkombinationer.">
 <title>Ormberget</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23121d33'/><path d='M4 25L17 7l11 18z' fill='%23dfe8f4'/></svg>">
 <link rel="stylesheet" href="style.css">
@@ -24,6 +24,9 @@
   <div id="tl"><b id="score">0</b><span id="combo"></span></div>
   <div id="bl"><span id="time">0:00.0</span><span><span id="kmh">0</span> km/h</span></div>
   <div id="msg"><div id="m1"></div><div id="m2"></div></div>
+  <div id="fb"><i id="flow"></i></div>
+  <div class="guide" id="gl"><b>Cross</b><b></b><b>Back&shy;scratcher</b><b></b><b>Daffy</b><b></b><b>Superman</b><b></b></div>
+  <div class="guide" id="gr"><b>360</b><b>Cork</b><b>Back</b><b>Cork</b><b>360</b><b>Misty</b><b>Front</b><b>Misty</b></div>
   <div id="live"></div><div id="tip"></div>
 </div>
 <div id="tr">
@@ -33,9 +36,9 @@
 
 <main id="menu">
   <h1>Ormberget</h1>
-  <p class="keys k-touch">Vänster tumme svänger. Håll höger tumme för att ladda och släpp vid kanten. I luften drar du höger tumme för flip och 360, och trycker med vänster för grab.</p>
-  <p class="keys k-key">Piltangenterna svänger. Håll mellanslag för att ladda och släpp vid kanten. I luften: ↑ ↓ flip, ← → 360, mellanslag grab. R börjar om.</p>
-  <button class="cta" id="go"><span>Åk</span></button>
+  <p class="keys k-touch">Vänster tumme svänger. Svep med höger tumme i luften, så gör åkaren hela tricket. Svep flera gånger för dubbla och tripplar.</p>
+  <p class="keys k-key">Piltangenterna svänger och gör trick i luften. Mellanslag laddar på marken och grabbar i luften. R börjar om.</p>
+  <div class="row"><button class="cta" id="go"><span>Åk</span></button><button class="ghost bookn">Trickbok</button></div>
   <p id="best"></p>
 </main>
 
@@ -45,6 +48,12 @@
   <p id="rn"></p>
   <dl><div><dt>Tid</dt><dd id="rt"></dd></div><div><dt>Combo</dt><dd id="rc"></dd></div><div><dt>Krascher</dt><dd id="rk"></dd></div><div><dt>Rekord</dt><dd id="rb"></dd></div></dl>
   <button class="cta" id="again">Åk igen</button>
+  <div class="row"><button class="ghost" id="share">Utmana en kompis</button><button class="ghost bookn">Trickbok</button></div>
+</section>
+
+<section id="book" hidden>
+  <header><h2>Trickbok</h2><span id="bn"></span><button class="ghost" id="bx">Stäng</button></header>
+  <div id="list"></div>
 </section>
 <script type="module" src="src/main.js"></script>
 </body>
